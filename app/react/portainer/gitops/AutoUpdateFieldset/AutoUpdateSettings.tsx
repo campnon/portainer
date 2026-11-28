@@ -1,4 +1,3 @@
-import { FeatureId } from '@/react/portainer/feature-flags/enums';
 import { type AutoUpdateModel } from '@/react/portainer/gitops/types';
 
 import { SwitchField } from '@@/form-components/SwitchField';
@@ -44,7 +43,6 @@ export function AutoUpdateSettings({
             <SwitchField
               name="forcePullImage"
               data-cy="gitops-force-pull-image-switch"
-              featureId={FeatureId.STACK_PULL_IMAGE}
               checked={value.ForcePullImage || false}
               label="Re-pull image"
               labelClass="col-sm-3 col-lg-2"

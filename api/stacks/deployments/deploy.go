@@ -204,6 +204,10 @@ func redeployWhenChangedSecondStage(
 		}
 	}
 
+	if !gitCommitChangedOrForceUpdate && rePullImageEnabled(stack) {
+		gitCommitChangedOrForceUpdate = stackImagesOutdated(ctx, stack, endpoint, deployer)
+	}
+
 	if !gitCommitChangedOrForceUpdate {
 		return nil
 	}
@@ -407,4 +411,33 @@ func isEnvironmentOnline(endpoint *portainer.Endpoint) bool {
 
 	_, _, err = agent.GetAgentVersionAndPlatform(endpoint.URL, tlsConfig)
 	return err == nil
+}
+
+// stackImagesOutdated asks the deployer whether a newer image is available for
+// any service of the stack. Errors are logged and treated as "no update", so a
+// registry that can't be reached never causes a redeploy loop
+func stackImagesOutdated(ctx context.Context, stack *portainer.Stack, endpoint *portainer.Endpoint, deployer StackDeployer) bool {
+	checker, ok := deployer.(StackImageChecker)
+	if !ok {
+		return false
+	}
+
+	outdated, err := checker.StackImagesOutdated(ctx, stack, endpoint)
+	if err != nil {
+		log.Warn().Err(err).
+			Int("stack_id", int(stack.ID)).
+			Str("stack", stack.Name).
+			Msg("unable to check for newer stack images, skipping the image re-pull")
+
+		return false
+	}
+
+	if outdated {
+		log.Info().
+			Int("stack_id", int(stack.ID)).
+			Str("stack", stack.Name).
+			Msg("newer image found for the stack, re-pulling and redeploying")
+	}
+
+	return outdated
 }
