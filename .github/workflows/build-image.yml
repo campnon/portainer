@@ -35,8 +35,10 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # The committed lockfile was generated without the pnpmfile that the
+      # types-fixer config dependency adds, so a frozen install must skip it
       - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-pnpmfile
 
       - name: Build frontend
         run: make build-client ENV=production
